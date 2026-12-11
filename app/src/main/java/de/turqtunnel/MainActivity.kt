@@ -150,11 +150,25 @@ class MainActivity : Activity() {
     }
 
     private fun requestNotifications() {
+        val requested = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 42)
+            requested.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val wgInstalled = try {
+            packageManager.getPackageInfo("com.wireguard.android", 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+        if (wgInstalled &&
+            checkSelfPermission("com.wireguard.android.permission.CONTROL_TUNNELS") != PackageManager.PERMISSION_GRANTED) {
+            requested.add("com.wireguard.android.permission.CONTROL_TUNNELS")
+        }
+        if (requested.isNotEmpty()) {
+            requestPermissions(requested.toTypedArray(), 42)
         } else {
-            Toast.makeText(this, "Benachrichtigungsberechtigung geprüft", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Berechtigungen sind bereits erteilt. In WireGuard muss außerdem „Allow remote control apps“ aktiviert sein.", Toast.LENGTH_LONG).show()
         }
     }
 
